@@ -1,0 +1,43 @@
+{
+  "name": "@geepers/sse",
+  "version": "1.0.1",
+  "type": "module",
+  "description": "SSE streaming chat client for multi-provider LLM APIs. Handles Server-Sent Events parsing, content extraction from various provider response formats, and streaming display. Zero framework dependencies.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "sse",
+    "chat",
+    "streaming",
+    "server-sent-events",
+    "llm",
+    "multi-provider",
+    "geepers",
+    "vanilla-js"
+  ],
+  "author": "Luke Steuber <luke@lukesteuber.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/lukeslp/geepers-chat",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukeslp/geepers-chat.git"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

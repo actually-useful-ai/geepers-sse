@@ -1,5 +1,5 @@
 /**
- * SSE Chat — Framework-agnostic SSE streaming chat client
+ * SSE Chat: Framework-agnostic SSE streaming chat client
  *
  * Handles Server-Sent Events streaming for multi-provider LLM chat APIs.
  * Parses SSE data lines, extracts content from various provider response formats,
@@ -7,7 +7,7 @@
  *
  * @example
  * ```ts
- * import { SSEChat } from '@lukeslp/geepers-chat';
+ * import { SSEChat } from '@geepers/sse';
  *
  * const chat = new SSEChat({
  *   apiUrl: 'https://api.example.com/v1/llm/chat',
@@ -143,26 +143,45 @@ export class SSEChat {
           response.status === 429 ? 'Rate limit exceeded' :
           `HTTP ${response.status}: ${errorText}`
         );
-        onError?.(error);
         throw error;
       }
 
       const reader = response.body!.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let dataLines: string[] = [];
+      let skipLeadingLF = false;
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        buffer += decoder.decode(value, { stream: !done });
+        if (skipLeadingLF && buffer.length > 0) {
+          if (buffer.startsWith('\n')) buffer = buffer.slice(1);
+          skipLeadingLF = false;
+        }
+        const lineEndings = /\r\n|\r|\n/g;
+        let lineStart = 0;
+        let match: RegExpExecArray | null;
 
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
+        while ((match = lineEndings.exec(buffer)) !== null) {
+          // Consume CR immediately, but skip a possible LF in the next read.
+          if (match[0] === '\r' && lineEndings.lastIndex === buffer.length) skipLeadingLF = true;
 
-        for (const line of lines) {
-          if (line.trim() === '' || !line.startsWith('data: ')) continue;
+          const line = buffer.slice(lineStart, match.index);
+          lineStart = lineEndings.lastIndex;
 
-          const data = line.slice(6);
+          if (line !== '') {
+            if (line === 'data' || line.startsWith('data:')) {
+              let data = line === 'data' ? '' : line.slice(5);
+              if (data.startsWith(' ')) data = data.slice(1);
+              dataLines.push(data);
+            }
+            continue;
+          }
+
+          // Dispatch one event after its blank line, joining all data fields.
+          const data = dataLines.join('\n');
+          dataLines = [];
           if (data === '[DONE]') continue;
 
           try {
@@ -174,9 +193,12 @@ export class SSEChat {
               onChunk?.(chunk, fullContent);
             }
           } catch {
-            // Skip malformed JSON lines
+            // Skip malformed JSON events
           }
         }
+        buffer = buffer.slice(lineStart);
+        // SSE events without a terminating blank line are incomplete.
+        if (done) break;
       }
 
       onDone?.(fullContent);

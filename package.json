@@ -18,6 +18,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "test": "npm run build && node --test tests/*.test.js",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -32,10 +33,10 @@
   ],
   "author": "Luke Steuber <luke@lukesteuber.com>",
   "license": "MIT",
-  "homepage": "https://github.com/lukeslp/geepers-chat",
+  "homepage": "https://github.com/actually-useful-ai/geepers-sse",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lukeslp/geepers-chat.git"
+    "url": "https://github.com/actually-useful-ai/geepers-sse.git"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
